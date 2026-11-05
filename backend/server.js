@@ -21,20 +21,76 @@ const seed = {
 app.use(cors({ origin: true, credentials: true }))
 app.use(express.json({ limit: '1mb' }))
 app.use((req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); next() })
+app.use(
+  '/api/inquiries',
+  require('./routes/inquiries')({
+    loadStore,
+    saveStore
+  })
+)
+
+
 
 app.get('/api/health', (req, res) => res.json({ ok: true, service: 'realnest-api', database: 'sqlite', databaseFile: dbFile, timestamp: new Date().toISOString() }))
 app.use('/api/auth', require('./routes/auth')({ loadStore, saveStore }))
 app.use('/api/admin', require('./routes/admin')({ loadStore, saveStore }))
 app.use('/api/properties', require('./routes/property')({ loadStore, saveStore }))
 app.post('/api/inquiries', (req, res) => {
-  const { propertyId, name, email, phone = '', message = '' } = req.body || {}
-  if (!propertyId || !name?.trim() || !email?.trim()) return res.status(400).json({ message: 'Property, name, and email are required.' })
+  const {
+    propertyId,
+    name,
+    email,
+    phone = '',
+    message = ''
+  } = req.body || {}
+
+  if (
+    !propertyId ||
+    !name?.trim() ||
+    !email?.trim() ||
+    !message?.trim()
+  ) {
+    return res.status(400).json({
+      message: 'Property, name, email, and message are required.'
+    })
+  }
+
   const store = loadStore()
-  const inquiry = { id: Date.now(), propertyId: Number(propertyId), name: name.trim(), email: email.trim().toLowerCase(), phone: phone.trim(), message: message.trim(), created_at: new Date().toISOString() }
-  store.inquiries.push(inquiry)
+
+  const property = store.properties.find(
+    item =>
+      item.id === Number(propertyId) &&
+      item.approval_status === 'approved'
+  )
+
+  if (!property) {
+    return res.status(404).json({
+      message: 'Property not found.'
+    })
+  }
+
+  const inquiry = {
+    id: Date.now(),
+    propertyId: Number(propertyId),
+    owner_id: property.owner_id || null,
+    name: name.trim(),
+    email: email.trim().toLowerCase(),
+    phone: String(phone || '').trim(),
+    message: message.trim(),
+    status: 'unread',
+    created_at: new Date().toISOString()
+  }
+
+  store.inquiries.unshift(inquiry)
   saveStore(store)
-  res.status(201).json({ message: 'Inquiry sent successfully.', inquiry })
+
+  return res.status(201).json({
+    message: 'Message sent successfully.',
+    inquiry
+  })
 })
+
+
 app.use((err, req, res, next) => { console.error(err); res.status(500).json({ message: 'Internal server error.' }) })
 
 initDatabase(seed)

@@ -21,3 +21,12 @@ export const getAdminOverview = () => apiRequest('/admin/overview')
 export const updateAdminUserRole = (id, payload) => apiRequest(`/admin/users/${id}/role`, { method: 'PATCH', body: JSON.stringify(payload) })
 export const removeAdminUser = (id) => apiRequest(`/admin/users/${id}`, { method: 'DELETE' })
 export const updateAdminListingStatus = (id, payload) => apiRequest(`/admin/properties/${id}/status`, { method: 'PATCH', body: JSON.stringify(payload) })
+export const getMyMessages = () =>
+  apiRequest('/inquiries/mine')
+
+export const markMessageRead = id =>
+  apiRequest(`/inquiries/${id}/read`, {
+    method: 'PATCH'
+  })
+
+

@@ -8,6 +8,8 @@ import Properties from './pages/Properties'
 import PropertyDetails from './pages/PropertyDetails'
 import AddProperty from './pages/AddProperty'
 import AdminDashboard from './pages/AdminDashboard'
+import Messages from './pages/Messages'
+
 import './styles/global.css'
 
 function App() {
@@ -24,6 +26,8 @@ function App() {
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/messages" element={<Messages />} />
+
           </Routes>
         </main>
         <Footer />

@@ -58,15 +58,34 @@ async function initDatabase(seed) {
       created_at TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS inquiries (
-      id INTEGER PRIMARY KEY,
-      propertyId INTEGER NOT NULL,
-      name TEXT NOT NULL,
-      email TEXT NOT NULL,
-      phone TEXT DEFAULT '',
-      message TEXT DEFAULT '',
-      created_at TEXT NOT NULL
-    );
+  id INTEGER PRIMARY KEY,
+  propertyId INTEGER NOT NULL,
+  owner_id INTEGER,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT DEFAULT '',
+  message TEXT DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'unread',
+  created_at TEXT NOT NULL
+);
+
   `)
+  const inquiryColumns = await all('PRAGMA table_info(inquiries)')
+
+  if (!inquiryColumns.some(column => column.name === 'owner_id')) {
+    await run('ALTER TABLE inquiries ADD COLUMN owner_id INTEGER')
+  }
+
+  if (!inquiryColumns.some(column => column.name === 'sender_id')) {
+    await run('ALTER TABLE inquiries ADD COLUMN sender_id INTEGER')
+  }
+
+  if (!inquiryColumns.some(column => column.name === 'status')) {
+    await run(
+      "ALTER TABLE inquiries ADD COLUMN status TEXT NOT NULL DEFAULT 'unread'"
+    )
+  }
+
   const columns = await all('PRAGMA table_info(properties)')
   if (!columns.some(column => column.name === 'approval_status')) await run("ALTER TABLE properties ADD COLUMN approval_status TEXT NOT NULL DEFAULT 'approved'")
   if (!columns.some(column => column.name === 'rejection_reason')) await run("ALTER TABLE properties ADD COLUMN rejection_reason TEXT DEFAULT ''")
@@ -76,7 +95,7 @@ async function initDatabase(seed) {
     let legacy = null
     const legacyFile = path.join(dataDir, 'store.json')
     if (fs.existsSync(legacyFile)) {
-      try { legacy = JSON.parse(fs.readFileSync(legacyFile, 'utf8')) } catch {}
+      try { legacy = JSON.parse(fs.readFileSync(legacyFile, 'utf8')) } catch { }
     }
     const source = legacy?.properties?.length ? legacy : seed
     await importStore(source)
@@ -112,7 +131,23 @@ async function importStore(source, replace = false) {
       await run('INSERT OR IGNORE INTO properties (id,title,type,status,location,city,price,bedrooms,bathrooms,area,description,image_url,amenities,agent,agentPhone,agentEmail,owner_id,rating,reviews,approval_status,rejection_reason,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', [p.id, p.title, p.type, p.status, p.location, p.city || p.location, p.price, p.bedrooms || 0, p.bathrooms || 0, p.area || 0, p.description, p.image_url || p.image || '', JSON.stringify(p.amenities || []), p.agent || 'RealNest Agent', p.agentPhone || '', p.agentEmail || '', p.owner_id || null, p.rating || 0, p.reviews || 0, p.approval_status || 'approved', p.rejection_reason || '', p.created_at || new Date().toISOString()])
     }
     for (const item of source.inquiries || []) {
-      await run('INSERT OR IGNORE INTO inquiries (id,propertyId,name,email,phone,message,created_at) VALUES (?,?,?,?,?,?,?)', [item.id, item.propertyId, item.name, item.email, item.phone || '', item.message || '', item.created_at || new Date().toISOString()])
+      await run(
+        `INSERT OR IGNORE INTO inquiries
+   (id, propertyId, owner_id, name, email, phone, message, status, created_at)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          item.id,
+          item.propertyId,
+          item.owner_id || null,
+          item.name,
+          item.email,
+          item.phone || '',
+          item.message || '',
+          item.status || 'unread',
+          item.created_at || new Date().toISOString()
+        ]
+      )
+
     }
     await exec('COMMIT')
   } catch (error) { await exec('ROLLBACK'); throw error }
