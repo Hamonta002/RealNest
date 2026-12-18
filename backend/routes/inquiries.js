@@ -18,8 +18,8 @@ function requireAuth(req, res, next) {
 }
 
 module.exports = ({ loadStore, saveStore }) => {
-    router.get('/mine', requireAuth, (req, res) => {
-        const store = loadStore()
+    router.get('/mine', requireAuth, async (req, res) => {
+        const store = await loadStore()
 
         if (!['agent', 'admin'].includes(req.user.role)) {
             return res.status(403).json({
@@ -52,8 +52,8 @@ module.exports = ({ loadStore, saveStore }) => {
         res.json(messages)
     })
 
-    router.patch('/:id/read', requireAuth, (req, res) => {
-        const store = loadStore()
+    router.patch('/:id/read', requireAuth, async (req, res) => {
+        const store = await loadStore()
 
         const inquiry = store.inquiries.find(
             item => item.id === Number(req.params.id)
@@ -80,7 +80,7 @@ module.exports = ({ loadStore, saveStore }) => {
         }
 
         inquiry.status = 'read'
-        saveStore(store)
+        await saveStore(store)
 
         res.json({
             message: 'Message marked as read.',

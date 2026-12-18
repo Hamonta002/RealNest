@@ -1,7 +1,7 @@
 const express = require('express')
 const cors = require('cors')
 const dotenv = require('dotenv')
-const { initDatabase, loadStore, saveStore, dbFile } = require('./db')
+const { initDatabase, loadStore, saveStore, dbFile, getDbEngine } = require('./db')
 
 dotenv.config()
 const app = express()
@@ -31,11 +31,20 @@ app.use(
 
 
 
-app.get('/api/health', (req, res) => res.json({ ok: true, service: 'realnest-api', database: 'sqlite', databaseFile: dbFile, timestamp: new Date().toISOString() }))
+app.get('/api/health', (req, res) => {
+  const database = getDbEngine()
+  res.json({
+    ok: true,
+    service: 'realnest-api',
+    database,
+    ...(database === 'sqlite' ? { databaseFile: dbFile } : {}),
+    timestamp: new Date().toISOString()
+  })
+})
 app.use('/api/auth', require('./routes/auth')({ loadStore, saveStore }))
 app.use('/api/admin', require('./routes/admin')({ loadStore, saveStore }))
 app.use('/api/properties', require('./routes/property')({ loadStore, saveStore }))
-app.post('/api/inquiries', (req, res) => {
+app.post('/api/inquiries', async (req, res) => {
   const {
     propertyId,
     name,
@@ -55,7 +64,7 @@ app.post('/api/inquiries', (req, res) => {
     })
   }
 
-  const store = loadStore()
+  const store = await loadStore()
 
   const property = store.properties.find(
     item =>
@@ -82,7 +91,7 @@ app.post('/api/inquiries', (req, res) => {
   }
 
   store.inquiries.unshift(inquiry)
-  saveStore(store)
+  await saveStore(store)
 
   return res.status(201).json({
     message: 'Message sent successfully.',
@@ -94,5 +103,5 @@ app.post('/api/inquiries', (req, res) => {
 app.use((err, req, res, next) => { console.error(err); res.status(500).json({ message: 'Internal server error.' }) })
 
 initDatabase(seed)
-  .then(() => app.listen(PORT, '0.0.0.0', () => console.log(`RealNest API listening on http://0.0.0.0:${PORT} using SQLite at ${dbFile}`)))
+  .then(location => app.listen(PORT, '0.0.0.0', () => console.log(`RealNest API listening on http://0.0.0.0:${PORT} using ${getDbEngine()} at ${location}`)))
   .catch(error => { console.error('Database initialization failed:', error); process.exit(1) })

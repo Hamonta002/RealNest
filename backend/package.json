@@ -23,6 +23,7 @@
     "google-auth-library": "^11.1.0",
     "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.24.2",
+    "pg": "^8.23.1",
     "sqlite3": "^6.0.1"
   }
 }

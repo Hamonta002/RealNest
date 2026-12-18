@@ -18,8 +18,8 @@ function publicUser({ password, ...user }) { return user }
 module.exports = ({ loadStore, saveStore }) => {
   router.use(requireAdmin)
 
-  router.get('/overview', (req, res) => {
-    const store = loadStore()
+  router.get('/overview', async (req, res) => {
+    const store = await loadStore()
     res.json({
       stats: {
         totalUsers: store.users.length,
@@ -33,28 +33,28 @@ module.exports = ({ loadStore, saveStore }) => {
     })
   })
 
-  router.patch('/users/:id/role', (req, res) => {
+  router.patch('/users/:id/role', async (req, res) => {
     const role = req.body?.role
     if (!['customer', 'agent'].includes(role)) return res.status(400).json({ message: 'Role must be customer or agent.' })
-    const store = loadStore(); const user = store.users.find(item => item.id === Number(req.params.id) && item.role !== 'admin')
+    const store = await loadStore(); const user = store.users.find(item => item.id === Number(req.params.id) && item.role !== 'admin')
     if (!user) return res.status(404).json({ message: 'User not found.' })
-    user.role = role; saveStore(store); res.json({ message: 'User role updated.', user: publicUser(user) })
+    user.role = role; await saveStore(store); res.json({ message: 'User role updated.', user: publicUser(user) })
   })
 
-  router.delete('/users/:id', (req, res) => {
-    const store = loadStore(); const index = store.users.findIndex(item => item.id === Number(req.params.id) && item.role !== 'admin')
+  router.delete('/users/:id', async (req, res) => {
+    const store = await loadStore(); const index = store.users.findIndex(item => item.id === Number(req.params.id) && item.role !== 'admin')
     if (index < 0) return res.status(404).json({ message: 'User not found.' })
-    store.users.splice(index, 1); saveStore(store); res.json({ message: 'User removed.' })
+    store.users.splice(index, 1); await saveStore(store); res.json({ message: 'User removed.' })
   })
 
-  router.patch('/properties/:id/status', (req, res) => {
+  router.patch('/properties/:id/status', async (req, res) => {
     const approvalStatus = req.body?.approval_status
     if (!['approved', 'rejected', 'pending'].includes(approvalStatus)) return res.status(400).json({ message: 'Invalid listing decision.' })
-    const store = loadStore(); const property = store.properties.find(item => item.id === Number(req.params.id))
+    const store = await loadStore(); const property = store.properties.find(item => item.id === Number(req.params.id))
     if (!property) return res.status(404).json({ message: 'Property not found.' })
     property.approval_status = approvalStatus
     property.rejection_reason = approvalStatus === 'rejected' ? String(req.body?.rejection_reason || 'Listing needs updates before approval.').trim() : ''
-    saveStore(store); res.json({ message: `Listing ${approvalStatus}.`, property })
+    await saveStore(store); res.json({ message: `Listing ${approvalStatus}.`, property })
   })
 
   return router

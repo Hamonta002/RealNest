@@ -27,6 +27,7 @@ RealNest is a modern, full-stack real estate application featuring property mana
 
 * **Frontend:** React, Vite, JavaScript, CSS, HTML
 * **Backend:** Node.js, Express
+* **Database:** PostgreSQL (Supabase via `DATABASE_URL`) with SQLite fallback for local development
 * **Authentication:** Google OAuth 2.0 (`realnest-login-510717`)
 * **Hosting Platforms:** Vercel (Frontend), Render (Backend)
 
@@ -99,10 +100,15 @@ cd backend
 # Install backend dependencies
 npm install
 
+# Configure environment variables (copy .env.example to .env and add your Supabase DATABASE_URL)
+cp .env.example .env
+
 # Start backend API server
 npm start
 
 ```
+
+> **Supabase PostgreSQL:** Set `DATABASE_URL` in `backend/.env` (and in Render's Environment Variables) using your Supabase **Session Pooler** connection string (`postgresql://...pooler.supabase.com:5432/postgres`) so Render can connect over IPv4 and data persists across restarts. When `DATABASE_URL` is omitted locally, the server falls back to `backend/data/realnest.sqlite`.
 
 ---
 
